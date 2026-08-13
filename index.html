@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>CGPA Calculator — Core Log</title>
+<style>
+  :root{
+    --navy-950:#0a1626;
+    --navy-900:#0f1f38;
+    --navy-800:#16294a;
+    --navy-700:#1f3660;
+    --navy-600:#2b4a82;
+    --gold-500:#c89b3c;
+    --gold-400:#e0b95c;
+    --gold-100:#f4e7c8;
+    --paper:#f6f2e8;
+    --ink:#12203a;
+    --ink-soft:#5b6b8c;
+    --line:#d8cfa8;
+    --danger:#a4483a;
+    --good:#3c7a5c;
+    --font-display:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+    --font-mono:'JetBrains Mono','SFMono-Regular',Consolas,'Courier New',monospace;
+    --font-body:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      linear-gradient(180deg, var(--navy-950) 0%, var(--navy-900) 340px, var(--paper) 340px);
+    font-family:var(--font-body);
+    color:var(--ink);
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+
+  .wrap{
+    max-width:640px;
+    margin:0 auto;
+    padding:0 18px;
+  }
+
+  /* ---------- Header / core sample strip ---------- */
+  header{
+    padding:34px 0 22px;
+    position:relative;
+  }
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--gold-400);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:22px;height:1px;
+    background:var(--gold-400);
+    display:inline-block;
+  }
+  h1{
+    font-family:var(--font-display);
+    color:var(--gold-100);
+    font-size:34px;
+    font-weight:600;
+    margin:0 0 6px;
+    letter-spacing:.01em;
+  }
+  header p{
+    color:#9fb0d1;
+    font-size:14.5px;
+    line-height:1.55;
+    margin:0;
+    max-width:46ch;
+  }
+
+  /* depth-strip signature motif: a borehole log tick ruler */
+  .strata{
+    display:flex;
+    margin-top:24px;
+    border-top:1px solid rgba(224,185,92,.25);
+    border-bottom:1px solid rgba(224,185,92,.25);
+    padding:8px 0;
+    overflow:hidden;
+  }
+  .strata span{
+    font-family:var(--font-mono);
+    font-size:9.5px;
+    color:rgba(224,185,92,.55);
+    white-space:nowrap;
+    flex:1;
+    text-align:center;
+    border-right:1px dashed rgba(224,185,92,.18);
+  }
+  .strata span:last-child{border-right:none;}
+
+  /* ---------- Card ---------- */
+  .card{
+    background:#fffdf7;
+    border:1px solid var(--line);
+    border-radius:2px;
+    box-shadow:0 1px 0 rgba(18,32,58,.04), 0 14px 30px -18px rgba(18,32,58,.35);
+    padding:26px 22px 22px;
+    margin-top:-96px;
+    position:relative;
+    z-index:2;
+  }
+
+  .section-title{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 16px;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+  }
+  .section-title small{
+    font-size:10px;
+    color:#a99a55;
+    text-transform:none;
+    letter-spacing:0;
+  }
+
+  /* ---------- Semester rows ---------- */
+  .rows{
+    display:flex;
+    flex-direction:column;
+    border-top:1px solid var(--line);
+  }
+  .row{
+    display:grid;
+    grid-template-columns: 30px 1fr 1fr 46px;
+    gap:10px;
+    align-items:center;
+    padding:11px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .row .num{
+    font-family:var(--font-mono);
+    font-size:12px;
+    color:var(--gold-500);
+    font-weight:700;
+  }
+  .field{
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+  }
+  .field label{
+    font-size:9.5px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .field input{
+    font-family:var(--font-mono);
+    font-size:15px;
+    border:1px solid var(--line);
+    background:var(--paper);
+    color:var(--ink);
+    padding:8px 9px;
+    border-radius:2px;
+    width:100%;
+    outline:none;
+    transition:border-color .15s, background .15s;
+  }
+  .field input:focus{
+    border-color:var(--gold-500);
+    background:#fff;
+  }
+  .field input.err{
+    border-color:var(--danger);
+    background:#fbecea;
+  }
+  .row .quality{
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--ink-soft);
+    text-align:right;
+    padding-top:14px;
+  }
+
+  .hint{
+    font-size:12px;
+    color:var(--danger);
+    margin-top:8px;
+    min-height:14px;
+  }
+
+  /* ---------- Result ---------- */
+  .result{
+    margin-top:26px;
+    display:grid;
+    grid-template-columns: 1fr auto;
+    gap:20px;
+    align-items:center;
+    background:var(--navy-900);
+    border-radius:3px;
+    padding:22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .result::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:
+      repeating-linear-gradient(115deg, rgba(224,185,92,.05) 0 1px, transparent 1px 22px);
+    pointer-events:none;
+  }
+  .result-text{position:relative;}
+  .result-text .label{
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--gold-400);
+    margin-bottom:6px;
+  }
+  .result-text .value{
+    font-family:var(--font-display);
+    font-size:46px;
+    color:#fff;
+    line-height:1;
+    font-weight:600;
+  }
+  .result-text .sub{
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    color:#9fb0d1;
+    margin-top:8px;
+  }
+
+  /* gauge */
+  .gauge{position:relative;width:112px;height:112px;flex-shrink:0;}
+  .gauge svg{width:100%;height:100%;}
+  .gauge-needle{
+    transform-origin:56px 56px;
+    transition:transform .5s cubic-bezier(.3,1,.4,1);
+  }
+
+  /* ---------- Buttons ---------- */
+  .actions{
+    display:flex;
+    gap:10px;
+    margin-top:18px;
+  }
+  button{
+    font-family:var(--font-body);
+    font-size:13.5px;
+    font-weight:600;
+    letter-spacing:.01em;
+    padding:12px 16px;
+    border-radius:2px;
+    border:1px solid var(--navy-900);
+    cursor:pointer;
+    flex:1;
+  }
+  .btn-reset{
+    background:transparent;
+    color:var(--navy-900);
+  }
+  .btn-reset:active{background:var(--paper);}
+
+  footer{
+    text-align:center;
+    margin-top:26px;
+    font-size:11.5px;
+    color:#7f8ca8;
+    font-family:var(--font-mono);
+    line-height:1.6;
+  }
+
+  @media (max-width:400px){
+    .row{grid-template-columns: 22px 1fr 1fr 40px;}
+    h1{font-size:29px;}
+    .result-text .value{font-size:38px;}
+    .gauge{width:92px;height:92px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">CUET · Undergraduate Record</div>
+    <h1>CGPA Calculator</h1>
+    <p>Enter each term's GPA and completed credit hours. Weighted across all eight semesters, per the university's CGPA formula.</p>
+    <div class="strata" id="strata"></div>
+  </header>
+
+  <div class="card">
+    <div class="section-title">Semester log <small>GPA · credit hrs</small></div>
+    <div class="rows" id="rows">
+      <div class="row">
+        <div class="num">01</div>
+        <div class="field">
+          <label>GPA</label>
+          <input type="number" inputmode="decimal" step="0.01" min="0" max="4" placeholder="0.00" id="gpa1">
+        </div>
+        <div class="field">
+          <label>Credit hrs</label>
+          <input type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" id="cr1">
+        </div>
+        <div class="quality" id="q1">—</div>
+      </div>
+      <div class="row">
+        <div class="num">02</div>
+        <div class="field">
+          <label>GPA</label>
+          <input type="number" inputmode="decimal" step="0.01" min="0" max="4" placeholder="0.00" id="gpa2">
+        </div>
+        <div class="field">
+          <label>Credit hrs</label>
+          <input type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" id="cr2">
+        </div>
+        <div class="quality" id="q2">—</div>
+      </div>
+      <div class="row">
+        <div class="num">03</div>
+        <div class="field">
+          <label>GPA</label>
+          <input type="number" inputmode="decimal" step="0.01" min="0" max="4" placeholder="0.00" id="gpa3">
+        </div>
+        <div class="field">
+          <label>Credit hrs</label>
+          <input type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" id="cr3">
+        </div>
+        <div class="quality" id="q3">—</div>
+      </div>
+      <div class="row">
+        <div class="num">04</div>
+        <div class="field">
+          <label>GPA</label>
+          <input type="number" inputmode="decimal" step="0.01" min="0" max="4" placeholder="0.00" id="gpa4">
+        </div>
+        <div class="field">
+          <label>Credit hrs</label>
+          <input type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" id="cr4">
+        </div>
+        <div class="quality" id="q4">—</div>
+      </div>
+      <div class="row">
+        <div class="num">05</div>
+        <div class="field">
+          <label>GPA</label>
+          <input type="number" inputmode="decimal" step="0.01" min="0" max="4" placeholder="0.00" id="gpa5">
+        </div>
+        <div class="field">
+          <label>Credit hrs</label>
+          <input type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" id="cr5">
+        </div>
+        <div class="quality" id="q5">—</div>
+      </div>
+      <div class="row">
+        <div class="num">06</div>
+        <div class="field">
+          <label>GPA</label>
+          <input type="number" inputmode="decimal" step="0.01" min="0" max="4" placeholder="0.00" id="gpa6">
+        </div>
+        <div class="field">
+          <label>Credit hrs</label>
+          <input type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" id="cr6">
+        </div>
+        <div class="quality" id="q6">—</div>
+      </div>
+      <div class="row">
+        <div class="num">07</div>
+        <div class="field">
+          <label>GPA</label>
+          <input type="number" inputmode="decimal" step="0.01" min="0" max="4" placeholder="0.00" id="gpa7">
+        </div>
+        <div class="field">
+          <label>Credit hrs</label>
+          <input type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" id="cr7">
+        </div>
+        <div class="quality" id="q7">—</div>
+      </div>
+      <div class="row">
+        <div class="num">08</div>
+        <div class="field">
+          <label>GPA</label>
+          <input type="number" inputmode="decimal" step="0.01" min="0" max="4" placeholder="0.00" id="gpa8">
+        </div>
+        <div class="field">
+          <label>Credit hrs</label>
+          <input type="number" inputmode="decimal" step="0.5" min="0" placeholder="0" id="cr8">
+        </div>
+        <div class="quality" id="q8">—</div>
+      </div>
+    </div>
+    <div class="hint" id="hint"></div>
+
+    <div class="result">
+      <div class="result-text">
+        <div class="label">Cumulative GPA</div>
+        <div class="value" id="cgpaValue">0.00</div>
+        <div class="sub" id="cgpaSub">0.00 credit hours logged</div>
+      </div>
+      <div class="gauge">
+        <svg viewBox="0 0 112 112">
+          <path d="M 14 78 A 42 42 0 1 1 98 78" fill="none" stroke="#22345c" stroke-width="9" stroke-linecap="round"/>
+          <path id="gaugeArc" d="M 14 78 A 42 42 0 1 1 98 78" fill="none" stroke="#c89b3c" stroke-width="9" stroke-linecap="round" stroke-dasharray="197" stroke-dashoffset="197"/>
+          <g class="gauge-needle" id="needle">
+            <line x1="56" y1="56" x2="56" y2="22" stroke="#f4e7c8" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="56" cy="56" r="4.5" fill="#f4e7c8"/>
+          </g>
+          <text x="56" y="70" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#9fb0d1">0 – 4.00</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-reset" id="resetBtn">Clear all fields</button>
+    </div>
+  </div>
+
+  <footer>
+    CGPA = Σ(Cᵢ·Gᵢ) / Σ(Cᵢ) across completed semesters<br>
+    Values are saved on this device only — nothing is uploaded anywhere.<br><br>
+    © Muhaiminul Islam, PME 20, CUET
+  </footer>
+</div>
+
+<script>
+(function(){
+  const N = 8;
+  const rowsEl = document.getElementById('rows');
+  const hintEl = document.getElementById('hint');
+  const strataEl = document.getElementById('strata');
+
+  for(let i=1;i<=N;i++){
+    strataEl.innerHTML += `<span>T${i}</span>`;
+  }
+
+  const gpaInputs = [...Array(N)].map((_,i)=>document.getElementById(`gpa${i+1}`));
+  const crInputs  = [...Array(N)].map((_,i)=>document.getElementById(`cr${i+1}`));
+  const qOut      = [...Array(N)].map((_,i)=>document.getElementById(`q${i+1}`));
+
+  const STORE_KEY = 'cuet_cgpa_calc_v1';
+
+  function load(){
+    try{
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      gpaInputs.forEach((el,i)=>{ if(saved.g && saved.g[i]!=null) el.value = saved.g[i]; });
+      crInputs.forEach((el,i)=>{ if(saved.c && saved.c[i]!=null) el.value = saved.c[i]; });
+    }catch(e){}
+  }
+
+  function save(){
+    const g = gpaInputs.map(el=>el.value);
+    const c = crInputs.map(el=>el.value);
+    localStorage.setItem(STORE_KEY, JSON.stringify({g,c}));
+  }
+
+  function setGaugeAndValue(cgpa, totalCredits){
+    const valueEl = document.getElementById('cgpaValue');
+    const subEl = document.getElementById('cgpaSub');
+    const needle = document.getElementById('needle');
+    const arc = document.getElementById('gaugeArc');
+
+    valueEl.textContent = totalCredits > 0 ? cgpa.toFixed(2) : '0.00';
+    subEl.textContent = totalCredits > 0
+      ? `${totalCredits.toFixed(2)} credit hours logged`
+      : 'No credit hours logged yet';
+
+    const clamped = Math.max(0, Math.min(4, cgpa));
+    const angle = (clamped / 4) * 270 - 135;
+    needle.style.transform = `rotate(${angle}deg)`;
+
+    const circumference = 197;
+    const frac = clamped / 4;
+    arc.setAttribute('stroke-dashoffset', String(circumference * (1 - frac)));
+  }
+
+  function recalc(){
+    let weightedSum = 0;
+    let totalCredits = 0;
+    let hasError = false;
+
+    gpaInputs.forEach((gEl,i)=>{
+      const cEl = crInputs[i];
+      const gRaw = gEl.value.trim();
+      const cRaw = cEl.value.trim();
+      gEl.classList.remove('err');
+      cEl.classList.remove('err');
+
+      if(gRaw === '' && cRaw === ''){
+        qOut[i].textContent = '—';
+        return;
+      }
+
+      const g = parseFloat(gRaw);
+      const c = parseFloat(cRaw);
+      let rowError = false;
+
+      if(gRaw === '' || isNaN(g) || g < 0 || g > 4){
+        gEl.classList.add('err');
+        rowError = true;
+      }
+      if(cRaw === '' || isNaN(c) || c < 0){
+        cEl.classList.add('err');
+        rowError = true;
+      }
+
+      if(rowError){
+        hasError = true;
+        qOut[i].textContent = '—';
+        return;
+      }
+
+      const quality = g * c;
+      weightedSum += quality;
+      totalCredits += c;
+      qOut[i].textContent = quality.toFixed(2);
+    });
+
+    hintEl.textContent = hasError ? 'Check the highlighted fields — GPA should be 0–4.00 and credit hours ≥ 0.' : '';
+
+    const cgpa = totalCredits > 0 ? weightedSum / totalCredits : 0;
+    setGaugeAndValue(cgpa, totalCredits);
+    save();
+  }
+
+  [...gpaInputs, ...crInputs].forEach(el=>{
+    el.addEventListener('input', recalc);
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    if(!confirm('Clear all entered semesters?')) return;
+    gpaInputs.forEach(el=>el.value='');
+    crInputs.forEach(el=>el.value='');
+    localStorage.removeItem(STORE_KEY);
+    recalc();
+  });
+
+  load();
+  recalc();
+})();
+</script>
+</body>
+</html>
